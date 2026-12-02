@@ -1,0 +1,47 @@
+import type {Chapter} from './model.js';
+import {did,document,mail,message,people,read} from './content.js';
+import {printable,rules7} from './rules-text.js';
+
+export const prologue:Chapter = {
+  id:0,title:'인사 발령',
+  documents:[
+    document('general-notice','12월 근태 마감 및 사내 일정','인사총무팀','2026.12.02 08:45',
+      '12월 근태 마감 자료를 오늘 17시까지 팀별로 확인해 주세요. 직속 결재자 부재 시 팀 대리 결재자에게 이관하십시오. 금일 교육장 정기 점검으로 14시 이후 회의실 B를 사용할 수 있습니다.',
+      {aliases:['공지','일정'],evidence:false}),
+    mail('regular-mail','12월 부서 일정 공유','한서윤','2026.12.02 08:54',
+      '{{playerName}} 님, 안녕하세요. 팀 주간 일정표에 월말 재고 실사 항목을 추가했습니다. 오늘은 회의실 B 사용 시간만 확인해 주시면 됩니다. 감사합니다.',
+      {to:'{{playerName}}',links:['general-notice'],evidence:false}),
+    mail('assignment','[인사발령] 부서 이동 및 신규 업무 안내','인사총무팀','2026.12.02 09:00',
+      '{{playerName}} 님께\n\n금일부로 귀하를 제0기록관리실 기록관리 담당자로 발령합니다. 전임자는 해당 없음이며 근무 장소는 현 근무지를 유지합니다. 기존 소속 직원에게 발령 사실을 알리지 마시기 바랍니다. 인수인계 자료는 신규 부서 문서함에서 확인할 수 있습니다.\n\n발령 식별번호 {{assignmentId}}\n첨부 신규 담당자 업무 수칙 1부',
+      {to:'{{playerName}}',ref:'{{assignmentId}}',links:['rules7','org-new'],department:'인사 발령 중계'}),
+    people('org-new','내 부서 및 인사 발령 조회','인사총무팀','2026.12.02 09:00',
+      '{{companyName}} 조직코드 조회\n경영지원본부 / 인사총무팀 / 시설관리팀 / 감사실\n\n사번 2024017  {{playerName}}\n인사 원본 EMP-2024017\n변경 부서 제0기록관리실\n조직도 조회 결과 0건\n근무지 기존 유지\n전임자 해당 없음\n\n인사정보와 조직도 코드가 일치하지 않을 때는 한서윤 대리에게 문의하십시오.',
+      {show:read('assignment'),links:['han-first']}),
+    message('han-first','한서윤 대리 · 인사 문의','한서윤','2026.12.02 09:03',
+      '{{playerName}}\n발령 메일에 적힌 부서가 조직도에 조회되지 않습니다. 어디에서 확인할 수 있나요?\n\n한서윤\n해당 부서는 조직도에 표시되지 않는 것이 정상입니다.\n이번에는 첨부파일부터 확인해 주세요.\n\n시스템\n메시지가 삭제되었습니다. 문의 기록에는 수신 확인 시점의 문구가 남습니다.',
+      {show:read('org-new'),links:['rules7']}),
+    document('rules7','신규 담당자 업무 수칙 · 개정 7차','제0기록관리실','2026.12.03',
+      'ARC-000-01  내부한정\n개정 7차 / 적용 대상 기록관리 담당자\n\n'+printable(rules7)+'\n\n열람 확인은 발령 부서의 업무 개시에 갈음합니다.',
+      {ref:'ARC-000-01',show:read('han-first'),source:'신규 발령 메일 첨부',versions:['rules1','rules3','rules6','rules8']}),
+    mail('deny-assignment','[반려] 인사발령 취소 요청','인사 발령 중계','2026.12.02 09:05',
+      '해당 발령은 이미 {{failures}}회 취소되었습니다. 동일한 발령 식별번호의 취소 요청은 접수하지 않습니다.\n\n현 근무지를 유지하고 첨부 수칙을 확인해 주시기 바랍니다.',
+      {to:'{{playerName}}',show:did('assignment-deny'),links:['assignment','rules7']}),
+    document('archive-desk','관리실 배정 대장','ARC SYSTEM','2026.12.02 09:08',
+      '담당자 {{playerName}} · 2024017\n접속 2명 / 담당 1명\n\n처리 가능  ARC-0217 문서 정합성 확인\n대기  인사 자료 접수\n대기  이력 검토\n\n다음 업무 배정은 전자결재함에서 확인하십시오.',
+      {show:did('office-enter'),links:['p-a','p-b']}),
+  ],
+  tasks:[
+    {id:'appointment',title:'신규 인사 발령 확인',text:'인사총무팀에서 보낸 발령 메일을 열고 발령 부서를 확인하세요.',menu:'mail',department:'인사총무팀',need:['assignment'],
+      hints:['받은 메일에서 인사발령 건을 찾으세요.','아래 자료에서 발령 메일 원문을 열어 주세요.','메일을 열람한 뒤 이 화면의 확인 처리를 누르세요.'],actionLabel:'발령 확인'},
+    {id:'han-inquiry',title:'조직도 조회 및 인사팀 문의',text:'내 인사정보의 발령 부서와 조직도 조회 결과를 대조하고 인사총무팀의 회신을 확인하세요.',menu:'people',department:'인사총무팀',after:['appointment'],need:['org-new','han-first'],
+      hints:['내 인사 대장의 변경 부서와 조직도를 비교하세요.','조직도·인사정보의 발령 조회에는 한서윤 대리의 문의 스레드가 연결되어 있습니다.','조직도에 부서가 없다는 점을 확인하고 한서윤의 회신을 연 뒤 문의를 마치세요.'],actionLabel:'문의 내역 확인'},
+    {id:'assignment-deny',title:'인사발령 취소 요청',text:'현재 발령 식별번호를 인사총무팀에 반송합니다.',menu:'mail',after:['appointment'],required:false,hideWhenDone:true,need:['assignment'],
+      confirm:'현재 발령에 대한 취소 요청을 올립니다.',
+      hints:['발령 처리에 이의를 제기할 수 있습니다.','인사 발령 메일이 취소 요청의 원문입니다.','취소 요청을 올리고 반려 시 첨부 수칙을 확인하세요.']},
+    {id:'office-enter',title:'신규 담당자 수칙 열람 및 업무 개시',text:'신규 발령 메일에서 받은 업무 수칙을 읽고 관리실 업무를 시작하세요.',menu:'docs',after:['han-inquiry'],need:['rules7'],
+      hints:['문의 답변은 첨부 수칙을 먼저 확인하라는 안내였습니다.','메일 첨부 또는 아래의 개정 7차 원문을 열어 보세요.','원문 개정일을 확인하고 업무 개시를 눌러 배정 대장을 받으세요.'],actionLabel:'업무 개시',
+      succeed(state){state.people['EMP-2024017'].team='제0기록관리실';return {message:'관리실 업무 배정 대장이 열렸습니다.'};}},
+    {id:'desk-check',title:'관리실 배정 대장 확인',text:'접속 상태와 처리 가능한 첫 업무를 확인하세요.',menu:'docs',after:['office-enter'],need:['archive-desk'],
+      hints:['배정 대장에 현재 처리 가능한 업무가 표시됩니다.','관리실 배정 대장을 열어 상태를 확인하세요.','배정 대장을 읽은 뒤 확인 처리를 누르세요.'],actionLabel:'배정 대장 확인',succeed:()=>({message:'배정 확인을 마쳤습니다.',advance:true})},
+  ],
+};

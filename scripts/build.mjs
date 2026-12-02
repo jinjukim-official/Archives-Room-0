@@ -1,0 +1,11 @@
+import path from 'node:path';
+import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('../', import.meta.url));
+execFileSync(process.execPath, [path.join(path.dirname(require.resolve('typescript')), '../bin/tsc'), '-p', root], {stdio:'inherit'});
+mkdirSync(new URL('../dist/', import.meta.url), {recursive:true});
+for (const file of ['index.html','style.css']) copyFileSync(new URL('../'+file, import.meta.url), new URL('../dist/'+file, import.meta.url));
+cpSync(new URL('../assets/', import.meta.url), new URL('../dist/assets/', import.meta.url), {recursive:true});
