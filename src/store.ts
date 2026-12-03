@@ -12,7 +12,7 @@ function booleanMap(value:unknown) { return dictionary(value) && Object.values(v
 function countMap(value:unknown,limit:number) {
   return dictionary(value) && Object.values(value).every(item=>Number.isSafeInteger(item) && Number(item)>0 && Number(item)<=limit);
 }
-const knownViews=['home','mail','messages','docs','people','approvals','access','queue','investigation','trash','origin','notes','exit','search','profile','alerts','ending'];
+const knownViews=['home','work','mail','messages','docs','people','approvals','access','queue','investigation','trash','origin','notes','exit','search','profile','alerts','ending'];
 function validGame(value:unknown):value is Game {
   if (!dictionary(value) || !dictionary(value.settings) || typeof value.settings.company!=='string' || typeof value.settings.player!=='string') return false;
   if (!dictionary(value.people) || !dictionary(value.records) || !dictionary(value.policy) || !dictionary(value.view)) return false;
@@ -21,6 +21,7 @@ function validGame(value:unknown):value is Game {
     Number.isSafeInteger(value.attempt) && Number(value.attempt)>=8 && Number.isInteger(value.chapter) && Number(value.chapter)>=0 && Number(value.chapter)<=8 &&
     typeof value.notes==='string' && value.notes.length<=8000 && typeof value.released==='boolean' &&
     knownViews.includes(String(view.menu)) && ['task','document','query'].every(key=>view[key]===undefined || typeof view[key]==='string') &&
+    (view.returnToWork===undefined||typeof view.returnToWork==='boolean') &&
     countMap(value.read,Number.MAX_SAFE_INTEGER) && countMap(value.hints,3) && booleanMap(value.flags) &&
     dictionary(value.failures) && Object.values(value.failures).every(item=>typeof item==='string') &&
     [...roster,auditId,'EMP-2018031'].every(id=>Object.hasOwn(value.people as object,id)) &&
@@ -29,7 +30,11 @@ function validGame(value:unknown):value is Game {
     Object.entries(value.records).every(([id,r])=>dictionary(r)&&r.id===id&&['대기','확정','정정','보류','반려','충돌','폐기','재생성'].includes(String(r.state))) &&
     (value.policy.minimum===0||value.policy.minimum===1) && typeof value.policy.auto==='boolean' &&
     ['archive','personnel'].includes(String(value.policy.exit)) && typeof value.policy.requireZero==='boolean' &&
-    ['done','marked','queue'].every(key=>stringArray(value[key])) && Array.isArray(value.events) &&
+    ['done','marked','queue'].every(key=>stringArray(value[key])) &&
+    (value.pins===undefined||stringArray(value.pins)) && Array.isArray(value.events) &&
+    (value.seenWork===undefined||stringArray(value.seenWork)) &&
+    (value.chatReplies===undefined||dictionary(value.chatReplies)&&Object.values(value.chatReplies).every(reply=>typeof reply==='string'&&reply.length<=500)) &&
+    (value.replyDue===undefined||countMap(value.replyDue,Number.MAX_SAFE_INTEGER)) &&
     value.events.every(item=>dictionary(item)&&typeof item.type==='string'&&typeof item.target==='string'&&Number.isInteger(item.chapter)&&typeof item.at==='string') &&
     Array.isArray(value.archivedAttempts) && value.archivedAttempts.every(Number.isSafeInteger) &&
     (value.assignmentResets===undefined||Array.isArray(value.assignmentResets)&&value.assignmentResets.every(Number.isSafeInteger)) &&

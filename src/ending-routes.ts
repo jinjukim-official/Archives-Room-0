@@ -9,7 +9,7 @@ const is=(id:Game['terminal'])=>(s:Game)=>s.terminal===id;
 function individualExit(s:Game,assign:boolean) {
   const player=s.people[playerId];
   if(assign) s.flags.successor_assigned=true;
-  const successor=makePerson('윤한결','2026036','제0기록관리실','재직',true);
+  const successor=makePerson('윤한결','2026036','기록관리팀','재직',true);
   successor.history.push(assign?'현재 담당자가 후임 지정':'관리실 공석 자동 발령');
   s.people[successorId]=successor;
   player.dependent=false;player.team='경영지원본부';
@@ -55,7 +55,7 @@ const selfDocs:Document[]=[
     'EMP-2024017의 일반 인사 이관과 당일 업무 종료를 승인했습니다. 기존 관리실의 공석은 처리되었습니다. {{playerName}} 님은 다음 근무일에 경영지원본부에서 근무하십시오.',
     {show:s=>s.terminal==='E01'||s.terminal==='E02',to:'{{playerName}}',afterRelease:true}),
   message('successor-auto','윤한결 · 신규 업무 문의','윤한결','2026.12.03 08:57',
-    '제0기록관리실이라는 부서가 어디인지 아세요? 발령 파일에 전임자가 없다고 되어 있거든요.',
+    '기록관리팀이라는 부서가 어디인지 아세요? 발령 파일에 전임자가 없다고 되어 있거든요.',
     {show:is('E01'),afterRelease:true}),
   message('successor-manual','윤한결 · 인수인계 요청','윤한결','2026.12.03 08:57',
     '인수인계 자료가 없어서요. 접속하실 수 있으면 어느 부서로 가야 하는지 알려주세요.\n\n[전송 실패] 상대 사용자가 존재하지 않습니다.',

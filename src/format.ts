@@ -13,7 +13,8 @@ export function fill(text:string,state:Game) {
   const tokens:{[key:string]:string} = {companyName:state.settings.company,playerName:state.settings.player,
     attempt:pad(state.attempt),attemptNumber:String(state.attempt),previous:pad(state.attempt-1),failures:String(state.attempt-1),
     next:pad(state.attempt+1),previousSession:assignmentId(state.attempt-1),assignmentId:assignmentId(state.attempt)};
-  return text.replace(/\{\{(\w+)\}\}/g,(match,key:string)=>tokens[key] ?? match);
+  return text.replaceAll('제0기록관리실','기록관리팀')
+    .replace(/\{\{(\w+)\}\}/g,(match,key:string)=>tokens[key] ?? match);
 }
 export function normalizeText(value:string) {
   return value.normalize('NFKC').toLocaleLowerCase('ko-KR').replace(/\s+/g,'').trim();

@@ -40,7 +40,7 @@ export const chapter5:Chapter={
     document('appointment-history','인사 원본과 발령 이력','인사 원장 독립 보존','2026.12.02 11:13',
       '사번 2024017 / 작성자 {{playerName}} / 원본 EMP-2024017\n최초 발령 ARC-2024017-01\n직전 발령 {{previousSession}}\n현재 발령 {{assignmentId}}\n\n{{attemptNumber}}개의 발령 행이 같은 원본에 연결됩니다. 발령 ID 변경은 같은 원본에 대한 새 지정입니다. 미확정 초안은 별도 세션에 남습니다. 재발송 횟수 {{failures}}.',
       {ref:'EMP-2024017',links:['journal-1','journal-7','journal-repeats']}),
-    document('session-log','접속 중계 상세 · 제0기록관리실','ARC SYSTEM','2026.12.02 11:13',
+    document('session-log','접속 중계 상세 · 기록관리팀','ARC SYSTEM','2026.12.02 11:13',
       '슬롯 1 · {{assignmentId}} · 담당자 {{playerName}} · 현재\n슬롯 2 · {{previousSession}} · 현재 권한 없음 · 별도 세션 응답\n담당자로 표시된 사람 1명. 두 번째 행은 미확정 자료와 예약 메시지의 전달을 위한 이전 업무 세션입니다.\n\n정리 요청 전 백업을 개인 독립 보존함에 내보내야 합니다.',
       {links:['appointment-history','session-recovery'],bodyFor:s=>{
         const slots='슬롯 1 · {{assignmentId}} · 담당자 {{playerName}} · 현재\n슬롯 2 · {{previousSession}} · ';

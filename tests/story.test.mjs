@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {driver,engine} from './driver.mjs';
 import {fill,virtualTime} from '../dist/js/format.js';
+import {decode} from '../dist/js/store.js';
 test('프롤로그 발령, 조직도, 반려, 수칙, 배정',()=>{
   const d=driver();
   assert.equal(virtualTime(d.game),'2026.12.02 08:57');
@@ -10,14 +11,52 @@ test('프롤로그 발령, 조직도, 반려, 수칙, 배정',()=>{
   d.task('appointment');
   d.task('assignment-deny');
   assert.match(fill(engine.docById.get('deny-assignment').body,d.game),/7회/);
-  d.task('han-inquiry');
   assert.match(engine.docById.get('han-first').body,/메시지가 삭제되었습니다/);
   d.task('office-enter');
   d.task('desk-check');
-  assert.equal(d.game.people['EMP-2024017'].team,'제0기록관리실');
+  assert.equal(d.game.people['EMP-2024017'].team,'기록관리팀');
   assert.match(engine.docById.get('rules7').body,/10\. 본 관리실/);
   assert.match(fill(engine.docById.get('assignment').body,d.game),/ARC-2024017-08/);
   if (engine.chapters.length>1) assert.equal(d.game.chapter,1);
+});
+test('발령 메일에 직접 답장하면 반려 회신이 늦게 도착하고 첨부 수칙으로 이어진다',()=>{
+  const d=driver();
+  assert.equal(engine.taskById.has('han-inquiry'),false);
+  d.read('assignment');
+  assert.equal(d.perform({type:'read',id:'han-first'}).ok,false);
+  assert.equal(d.perform({type:'reply',id:'assignment',text:' '}).ok,false);
+  assert.equal(d.perform({type:'reply',id:'assignment',text:'발령을 확인해 주세요.'}).ok,true);
+  assert.equal(d.perform({type:'reply',id:'assignment',text:'두 번째 문의'}).ok,false);
+  assert.equal(d.game.replyDue.assignment,4000);
+  assert.equal(d.game.read['han-first'],undefined);
+  assert.equal(d.perform({type:'read',id:'rules7'}).ok,false);
+  d.tick(2999);
+  assert.equal(d.perform({type:'receive-reply',id:'assignment'}).ok,false);
+  assert.equal(engine.search(d.game,'인사발령 문의 회신').length,0);
+  const loaded=driver(decode(JSON.stringify(d.save)));
+  loaded.perform({type:'view',view:{menu:'home'}});
+  loaded.tick(3000);
+  assert.equal(loaded.perform({type:'receive-reply',id:'assignment'}).ok,true);
+  assert.equal(loaded.game.read['han-first'],undefined);
+  loaded.read('han-first');
+  assert.equal(loaded.game.read['han-first'],1);
+  assert.equal(loaded.game.chatReplies.assignment,'발령을 확인해 주세요.');
+  assert.equal(loaded.perform({type:'receive-reply',id:'assignment'}).ok,false);
+  loaded.read('rules7');
+  loaded.task('appointment');
+});
+
+test('이전 메신저 문의가 전송 대기 중인 저장은 받은 메일에서 이어진다',()=>{
+  const old=driver();
+  old.read('assignment');
+  old.save.game.done.push('appointment');
+  old.save.game.chatReplies={'han-first':'발령을 확인해 주세요.'};
+  old.save.game.replyDue={'han-first':4000};
+  const loaded=driver(decode(JSON.stringify(old.save)));
+  loaded.tick(3000);
+  assert.equal(loaded.perform({type:'receive-reply',id:'han-first'}).ok,true);
+  loaded.read('han-first');
+  loaded.task('office-enter');
 });
 
 test('ARC-0217 대체 정정 및 오답별 복원',()=>{

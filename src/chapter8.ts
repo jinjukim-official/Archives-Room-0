@@ -16,7 +16,7 @@ const restoreField:Field={
 const transferTaskFields=[
   select('minimum','설립 원본의 최소 담당자 수',[['one','1명 유지'],['zero','0명으로 변경']],'zero'),
   select('auto','공석 시 자동 발령',[['on','자동 발령 유지'],['off','자동 발령 중지']],'off'),
-  select('issuer','운영 종료 이후 개인 퇴실 결재자',[['archive','제0기록관리실'],['audit','감사실'],['personnel','일반 인사총무팀']],'personnel'),
+  select('issuer','운영 종료 이후 개인 퇴실 결재자',[['archive','기록관리팀'],['audit','감사실'],['personnel','일반 인사총무팀']],'personnel'),
   select('left','폐쇄 직전 상태 검증',[['ignore','잔존 원본을 자동 삭제'],['zero','잔존 종속 원본 0건이어야 승인']],'zero'),
   select('holder','마지막 담당자 이관과 정책 적용 방식',[
     ['first','먼저 담당자를 이관하고 나중에 정책 정정'],['atomic','정책 정정과 마지막 담당자 이관을 한 결재에서 적용'],
@@ -142,7 +142,7 @@ export const chapter8:Chapter={
         const problems=closureProblems(s);
         if(problems.length)return {complete:false,message:'폐쇄 보류. 남은 업무 '+problems.join(' / ')};
         s.flags.archive_closed=true;s.released=true;s.authority='closed';
-        return {message:'제0기록관리실 운영을 종료했습니다. 일반 인사총무팀에서 업무 종료를 받으세요.'};
+        return {message:'기록관리팀 운영을 종료했습니다. 일반 인사총무팀에서 업무 종료를 받으세요.'};
       }},
     {id:'final-exit',title:'인사총무팀으로 정상 퇴근 요청',text:'관리실 운영이 종료되었습니다. 일반 인사총무팀에 당일 업무 종료를 접수하세요.',
       menu:'exit',after:['final-close'],available:s=>s.released&&s.flags.archive_closed&&!s.terminal,

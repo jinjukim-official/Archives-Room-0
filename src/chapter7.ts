@@ -13,7 +13,7 @@ export const chapter7:Chapter={
        bodyFor:s=>'ARC-0219-{{attempt}}  특수 결재\n대상 {{playerName}} / 2024017 / EMP-2024017\n발생 예정 2026.12.03 00:00\n결과 사망 / 원인 업무 종료\n작성 이현석 / 승인 ARC SYSTEM\n상태 '+({pending:'승인 대기',regenerated:'새 문서 재생성 · 승인 대기',rejected:'반려',approved:'자동 확정'}[s.report])+
         '\n\n다음 업무 종료 요청 시 본 기록이 자동 확정됩니다. 예정 시각은 기록에 붙는 시각입니다. 이 보고서의 수동 반려는 생성 설정에 영향을 주지 않습니다.'}),
     origin('death-person','EMP-2024017 · 현재 인사 원본','EMPLOYEE_ORIGIN','2026.12.02 16:38',
-      '사용자 {{playerName}} / 원본 EMP-2024017 / 사번 2024017\n현재 발령 {{assignmentId}}\n인사 상태 재직 / 원본 보관 제0기록관리실\n\n식별 원본 이외에 신규 원본을 만들 경우 독립 인물로 등록됩니다. 보고서 기재 일자는 이 현재 상태의 증명 자료가 될 수 없습니다.',
+      '사용자 {{playerName}} / 원본 EMP-2024017 / 사번 2024017\n현재 발령 {{assignmentId}}\n인사 상태 재직 / 원본 보관 기록관리팀\n\n식별 원본 이외에 신규 원본을 만들 경우 독립 인물로 등록됩니다. 보고서 기재 일자는 이 현재 상태의 증명 자료가 될 수 없습니다.',
       {ref:playerId,links:['death-activity','death-report']}),
     document('death-activity','현재 세션 활동 확인서','일반 인증 중계','2026.12.02 16:39',
       '{{assignmentId}} · {{playerName}} · EMP-2024017\n13:05 원본 기록 터미널 접근\n16:38 현재 인사 원본 열람 요청\n16:39 장치 등록 세션 응답 정상\n\n확인 결과: 근무 중. 현장 사고·보건 접수 없음. 현재 활동 확인서를 보낸 인증 중계는 관리실 특수결재와 분리되어 있습니다.',

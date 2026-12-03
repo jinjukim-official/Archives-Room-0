@@ -21,13 +21,41 @@ export function correct(task,game) {
   return answers;
 }
 export function driver(save=newSave({company:'하늘 & 연구',player:'서은채'})) {
-  const perform=event=>{const result=engine.dispatch(save,event);save=result.save;return result;};
-  const read=id=>assert.equal(perform({type:'read',id}).ok,true,'read '+id);
+  let now=1000;
+  const playEngine=createEngine(chapters,()=>now,()=>0);
+  const perform=event=>{const result=playEngine.dispatch(save,event);save=result.save;return result;};
+  const read=id=>{
+    const source=engine.documents.find(doc=>doc.mailReply?.response===id);
+    if(source&&!engine.canRead(save.game,engine.docById.get(id))) {
+      if(!save.game.chatReplies?.[source.id]&&!save.game.replyDue?.[id]) {
+        read(source.id);
+        assert.equal(perform({type:'reply',id:source.id,text:source.mailReply.prompts[0]}).ok,true);
+      }
+      const pending=save.game.replyDue?.[id]!==undefined?id:source.id;
+      now=save.game.replyDue[pending];
+      assert.equal(perform({type:'receive-reply',id:pending}).ok,true);
+    }
+    assert.equal(perform({type:'read',id}).ok,true,'read '+id);
+    const prompt=engine.docById.get(id)?.replyPrompts?.[0];
+    if(prompt&&!save.game.read[id]) {
+      assert.equal(perform({type:'reply',id,text:prompt}).ok,true);
+      now=save.game.replyDue[id];
+      assert.equal(perform({type:'receive-reply',id}).ok,true);
+    }
+  };
   const task=(id,answers,expected=true)=>{
     const spec=engine.taskById.get(id);
     assert.ok(spec,'unknown task '+id);
     for (const doc of engine.remaining(save.game,spec)) read(doc);
-    const result=perform({type:'task',id,answers:answers??correct(spec,save.game)});
+    if(spec.conversation&&!save.game.done.includes(id)) read(spec.conversation);
+    let result=perform({type:'task',id,answers:answers??correct(spec,save.game)});
+    if(spec.conversation&&result.ok) {
+      now=save.game.replyDue[spec.conversation];
+      result=perform({type:'receive-reply',id:spec.conversation});
+      assert.equal(result.ok,true);
+      assert.equal(save.game.done.includes(id),expected,result.message);
+      return result;
+    }
     assert.equal(result.ok,expected,id+' '+result.message);
     return result;
   };
@@ -41,5 +69,5 @@ export function driver(save=newSave({company:'하늘 & 연구',player:'서은채
     }
     assert.equal(save.game.chapter,chapter);
   };
-  return {read,task,next,reach,perform,get save(){return save;},get game(){return save.game;}};
+  return {read,task,next,reach,perform,tick:ms=>{now+=ms;},get save(){return save;},get game(){return save.game;}};
 }

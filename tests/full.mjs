@@ -8,10 +8,17 @@ export async function run(api) {
   await search('1998 초판');
   assert.match(await evaluate('document.body.innerText'),/검색 권한이 제한/);
   assert.equal(await evaluate('document.querySelector("main").innerText.includes("업무 수칙 · 1998 초판")'),false);
+  await reach(6);
+  await task('origin-find');
+  await home();
+  assert.doesNotMatch(await evaluate('document.querySelector("main").innerText'),/윤도현에게 동일 원본 이관 제안/);
+  await task('origin-delegate',{proposal:'new'});
+  assert.equal((await readState()).authority,'read');
   await reach(7);
   await task('death-exit-trap');
   assert.equal((await readState()).terminal,'E06');
   await evaluate('document.querySelector(".profile").click()');
+  await click('세션 복원');
   await click('업무 종료 즉시 요청 · 처리 전');
   await wait('!!document.querySelector("dialog[open]")');
   assert.equal(await evaluate('document.activeElement.textContent'),'취소');
@@ -45,6 +52,7 @@ export async function run(api) {
   await click('메모 저장');
   assert.equal((await readState()).notes,'독립 보존 완료');
   await evaluate('document.querySelector(".profile").click()');
+  await click('이름 변경');
   await click('신규 게임');await click('확인');
   await click('기존 업무 계속');
   assert.equal((await readState()).epilogue,'done');
@@ -57,6 +65,7 @@ export async function run(api) {
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,await evaluate(
     'JSON.stringify(Array.from(document.querySelectorAll("body *")).map(el=>[el.tagName,el.className,el.getBoundingClientRect().right]).filter(x=>x[2]>innerWidth+1).slice(0,12))'));
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+  await evaluate('document.querySelector(".profile").click()');
   await click('리셋');await click('취소');
   assert.equal((await readState()).chapter,0);
   await click('리셋');await click('확인');

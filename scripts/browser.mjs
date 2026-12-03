@@ -50,8 +50,12 @@ try {
     if (response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description ?? response.exceptionDetails.text);
     return response.result.value;
   };
-  const wait = async expression=>{
-    for (let i=0;i<60;i++) { if (await evaluate(expression)) return; await sleep(50); }
+  const wait = async (expression,timeoutMs=3500)=>{
+    const deadline=Date.now()+timeoutMs;
+    do {
+      if (await evaluate(expression)) return;
+      await sleep(50);
+    } while(Date.now()<deadline);
     throw Error('화면 조건 대기 실패: '+expression);
   };
   const click = async label=>evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.getClientRects().length&&b.textContent.trim()==='+JSON.stringify(label)+').click()');
@@ -63,7 +67,7 @@ try {
   assert.equal(await evaluate('document.querySelector("[name=company]").value'),'성운산업');
   await evaluate('document.querySelector("[name=company]").value="은하 & <연구>"; document.querySelector("[name=player]").value="<img src=x onerror=alert(1)>"; document.querySelector("form").requestSubmit()');
   await wait('document.querySelector(".rail") !== null');
-  assert.match(await evaluate('document.body.innerText'),/은하 & <연구> GROUPWARE/);
+  assert.match(await evaluate('document.body.innerText'),/은하 & <연구>\s+GROUPWARE/);
   assert.equal(await evaluate('document.images.length'),0);
   await send('Page.reload');
   await wait('document.body.innerText.includes("2024017")');

@@ -2,7 +2,7 @@ import type {Answers,Chapter,Document,Event,Field,Game,Menu,Outcome,Save,Setting
 import {cleanSettings,fill,normalizeText,virtualTime} from './format.js';
 import {makePeople} from './people.js';
 const clone = <T>(value:T):T => structuredClone(value);
-const baseMenus:Menu[] = ['home','mail','messages','docs','people','notes'];
+const baseMenus:Menu[] = ['home','work','mail','messages','docs','people','notes'];
 export function makeGame(settings:Settings,attempt=8,archivedAttempts:number[]=[]):Game {
   return {
     runId:globalThis.crypto.randomUUID(),settings,attempt,chapter:0,view:{menu:'home'},read:{},done:[],hints:{},flags:{},failures:{},
@@ -36,7 +36,7 @@ export function matches(field:Field,value:Answers[string]|undefined,state:Game) 
     (field.edges??[]).every(([left,right])=>value.indexOf(left)<value.indexOf(right));
   return expected===undefined || Array.isArray(expected) && expected.length===value.length && expected.every(item=>value.includes(item));
 }
-export function createEngine(chapters:Chapter[]) {
+export function createEngine(chapters:Chapter[],now=Date.now,random=Math.random) {
   const documents = chapters.flatMap(chapter=>chapter.documents.map(document=>({...document,chapter:chapter.id})));
   const tasks = chapters.flatMap(chapter=>chapter.tasks.map(task=>({...task,chapter:chapter.id})));
   const docById = new Map(documents.map(doc=>[doc.id,doc]));
@@ -90,7 +90,7 @@ export function createEngine(chapters:Chapter[]) {
     if (isMenu(view.menu) && !menuVisible(game,view.menu)) return {menu:'home'};
     return view;
   }
-  function dispatch(source:Save,event:Event):Outcome {
+  function dispatch(source:Save,event:Event,delivered=false):Outcome {
     const save = clone(source), state=save.game;
     const deny = (message:string):Outcome=>({save:source,ok:false,message});
     const ok = (message=''):Outcome=>{
@@ -101,7 +101,14 @@ export function createEngine(chapters:Chapter[]) {
       state.events.push({type:event.type,target,chapter:state.chapter,at:virtualTime(state)});
       if (state.events.length>600) state.events.splice(0,state.events.length-600);
     };
-    if (event.type==='view') {state.view=event.view;return ok();}
+    const acknowledgeWork=(id:string)=>{
+      if(!state.seenWork?.includes(id)) state.seenWork=[...state.seenWork??[],id];
+    };
+    if (event.type==='view') {
+      state.view=event.view;
+      if(event.view.task&&activeTasks(state).some(task=>task.id===event.view.task)) acknowledgeWork(event.view.task);
+      return ok();
+    }
     if (event.type==='settings') {
       const settings = cleanSettings(event.settings);
       if (!settings) return deny('두 이름을 1~60자로 입력해 주세요.');
@@ -132,17 +139,56 @@ export function createEngine(chapters:Chapter[]) {
       return {save,ok:true,message:'인사 발령이 접수되었습니다.'};
     }
     if (event.type==='note') {state.notes=event.text.slice(0,8000);return ok();}
-    if (event.type==='read' || event.type==='mark') {
+    if (event.type==='read' || event.type==='mark' || event.type==='pin' || event.type==='reply' || event.type==='receive-reply') {
       const doc=docById.get(event.id);
-      if (!doc || !canRead(state,doc)) return deny('현재 열람할 수 없는 자료입니다.');
-      if (event.type==='mark') {
-        if (!state.read[doc.id]) return deny('먼저 원문을 열람해 주세요.');
-        state.marked=state.marked.includes(doc.id)?state.marked.filter(id=>id!==doc.id):[...state.marked,doc.id];
+      if (!doc || event.type!=='receive-reply'&&!canRead(state,doc)) return deny('현재 열람할 수 없는 자료입니다.');
+      if(event.type==='reply') {
+        const reply=event.text.trim();
+        if(state.chatReplies?.[doc.id]||doc.mailReply&&
+          (state.read[doc.mailReply.response]||state.chatReplies?.[doc.mailReply.response])) return deny('이미 발송했습니다.');
+        const canReply=doc.mailReply?!!state.read[doc.id]:!!doc.replyPrompts?.length&&!state.read[doc.id];
+        if(!canReply||state.view.document!==doc.id||!reply||reply.length>500)
+          return deny('문의 문구를 1~500자로 입력해 주세요.');
+        state.chatReplies={...state.chatReplies,[doc.id]:reply};
+        state.replyDue={...state.replyDue,[doc.id]:now()+3000+Math.floor(random()*7001)};
         return ok();
       }
-      state.read[doc.id]=(state.read[doc.id]??0)+1;
-      log(doc.id);
-      state.view={menu:state.view.menu==='search'?'search':menuVisible(state,doc.menu)?doc.menu:'docs',document:doc.id,task:state.view.task,query:state.view.query};
+      if(event.type==='receive-reply') {
+        const due=state.replyDue?.[doc.id];
+        if(due===undefined||now()<due) return deny('답변을 기다리는 중입니다.');
+        delete state.replyDue![doc.id];
+        if(doc.conversation) {
+          const task=taskById.get(doc.conversation.task);
+          const field=task?.fields?.[0];
+          const proposal=state.chatReplies?.[doc.id];
+          if(task&&field&&proposal) {
+            const result=dispatch(save,{type:'task',id:task.id,answers:{[field.id]:proposal}},true);
+            return {...result,ok:true};
+          }
+        }
+        if(doc.replyPrompts?.length&&state.view.document===doc.id) {
+          state.read[doc.id]=(state.read[doc.id]??0)+1;
+          log(doc.id);
+        }
+        return ok();
+      }
+      if (event.type==='mark'||event.type==='pin') {
+        if (!state.read[doc.id]) return deny('먼저 원문을 열람해 주세요.');
+        const collection=event.type==='mark'?'marked':'pins';
+        const items=state[collection]??[];
+        if (items.includes(doc.id)) {
+          state[collection]=items.filter(id=>id!==doc.id);
+          return ok(event.type==='pin'?'모은 자료에서 뺐습니다.':'');
+        }
+        state[collection]=[...items,doc.id];
+        return ok(event.type==='pin'?'개인 업무 노트에 담았습니다.':'');
+      }
+      if(!doc.replyPrompts?.length||state.read[doc.id]||(state.chatReplies?.[doc.id]&&!state.replyDue?.[doc.id])) {
+        state.read[doc.id]=(state.read[doc.id]??0)+1;
+        log(doc.id);
+      }
+      state.view={menu:state.view.menu==='search'?'search':menuVisible(state,doc.menu)?doc.menu:'docs',document:doc.id,task:state.view.task,query:state.view.query,
+        returnToWork:state.view.menu==='work'||state.view.returnToWork};
       return ok();
     }
     if (event.type==='advance') {
@@ -160,6 +206,18 @@ export function createEngine(chapters:Chapter[]) {
     if (state.done.includes(task.id)) return deny('이미 처리된 업무입니다.');
     if (remaining(state,task).length) return deny('아래에 표시된 필수 자료를 먼저 열람해 주세요.');
     const answers=event.answers??{};
+    if(task.conversation&&!delivered) {
+      if(state.view.document!==task.conversation) return deny('메신저 대화에서 제안을 보내 주세요.');
+      if(state.replyDue?.[task.conversation]) return deny('답변을 기다리는 중입니다.');
+      const field=task.fields?.[0];
+      const proposal=field&&answers[field.id];
+      if(typeof proposal!=='string'||!field||!fieldChoices(field,state).some(choice=>choice.id===proposal))
+        return deny('보낼 제안을 선택해 주세요.');
+      state.chatReplies={...state.chatReplies,[task.conversation]:proposal};
+      state.replyDue={...state.replyDue,[task.conversation]:now()+3000+Math.floor(random()*7001)};
+      return ok();
+    }
+    acknowledgeWork(task.id);
     const correct=(task.fields??[]).every(field=>matches(field,answers[field.id],state));
     if (task.danger) checkpoint(save,'danger-'+task.id,fill(task.title,state)+' · 처리 전');
     const transition=correct?task.succeed?.(state,answers):task.fail?.(state,answers);
@@ -184,7 +242,7 @@ export function createEngine(chapters:Chapter[]) {
     if (state.terminal && !source.game.terminal) {
       save.endings.push({id:state.terminal,attempt:state.attempt,runId:state.runId});
       state.view={menu:'ending'};
-    } else if (complete) state.view={menu:state.released?'home':task.menu};
+    } else if (complete&&!task.conversation) state.view=state.view.menu==='work'?{menu:'work',task:task.id}:{menu:state.released?'home':task.menu};
     if (complete && transition?.advance && ready(state)) {
       state.chapter+=1;
       chapters[state.chapter].enter?.(state);
@@ -193,7 +251,8 @@ export function createEngine(chapters:Chapter[]) {
     }
     return {save,ok:complete,message};
   }
-  return {documents,tasks,docById,taskById,chapters,menuVisible,canRead,visibleDocs,search,showTask,activeTasks,taskDocuments,remaining,ready,dispatch};
+  return {documents,tasks,docById,taskById,chapters,menuVisible,canRead,visibleDocs,search,showTask,activeTasks,taskDocuments,remaining,ready,
+    dispatch:(source:Save,event:Event)=>dispatch(source,event)};
 }
 export type Engine = ReturnType<typeof createEngine>;
 function isMenu(value:View['menu']):value is Menu {

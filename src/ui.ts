@@ -21,6 +21,23 @@ const iconPaths={
   down:'m6 10 6 6 6-6',
   restart:'M20 8a8 8 0 1 0 .5 7M20 3v5h-5',
   reset:'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5',
+  person:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0',
+  help:'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm-2.5-10a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1-1.6 2.1m0 3h.01',
+  lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zm7 4v3',
+  star:'m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  clip:'M8 12l6-6a3 3 0 0 1 4 4l-8 8a4 4 0 0 1-6-6l8-8',
+  send:'m22 2-7 20-4-9-9-4 20-7zm0 0L11 13',
+  home:'M3 11l9-7 9 7M5 10v10h14V10',
+  mail:'M3 6h18v12H3zM3 7l9 6 9-6',
+  chat:'M4 5h16v11H9l-5 4z',
+  note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  org:'M9 3h6v5H9zM4 16h6v5H4zM14 16h6v5h-6zM12 8v4M7 16v-4h10v4',
+  archive:'M3 4h18v5H3zM5 9v11h14V9m-10 4h6',
+  approval:'M6 4h12v16H6zm3 8 2 2 4-4',
+  access:'M7 4h10v16H7zm2 8h6m-6 4h6',
+  queue:'M5 8h14M5 12h14M5 16h14',
+  origin:'M4 5h16v14H4zm3 5 3 2-3 2m5 0h4',
+  exit:'M10 4H5v16h5m4-14 6 6-6 6m-5-6h11',
 } as const;
 export function graphic(name:keyof typeof iconPaths) {
   const ns='http://www.w3.org/2000/svg';
@@ -40,14 +57,24 @@ export function iconButton(name:keyof typeof iconPaths,label:string,action?:()=>
   if(action) control.addEventListener('click',action);
   return control;
 }
-export function panel(title: string, ...children: Child[]) {
-  return el('section', {class:'panel'}, el('h2', {}, title), ...children);
+export function panel(title: string|HTMLElement, ...children: Child[]) {
+  return panelContent(el('h2',{},title),children);
+}
+export function panelWithTools(title:string,tools:Child[],...children:Child[]) {
+  return panelContent(el('header',{class:'panel-heading'},el('h2',{},title),
+    el('div',{class:'panel-tools'},...tools)),children);
+}
+function panelContent(heading:HTMLElement,children:Child[]) {
+  return el('section',{class:'panel'},heading,el('div',{class:'panel-body'},...children));
+}
+export function rowList(...children:Child[]) {
+  return el('div',{class:'row-list'},...children);
 }
 export function table(head: string[], rows: Child[][]) {
   return el('div',{class:'table-scroll'},el('table',{},el('thead',{},el('tr',{},...head.map(label=>el('th',{scope:'col'},label)))),
     el('tbody',{},...rows.map(row=>el('tr',{},...row.map(value=>el('td',{},value)))))));
 }
-export function confirmAction(title: string, detail: string, action: () => void) {
+export function confirmAction(title: string, detail: string, action: () => void, danger=false) {
   const caller = document.activeElement;
   const dialog = el('dialog', {'aria-labelledby':'confirm-title'});
   const close = () => {dialog.close();dialog.remove();};
@@ -56,13 +83,13 @@ export function confirmAction(title: string, detail: string, action: () => void)
     if (caller instanceof HTMLElement && caller.isConnected) caller.focus();
   }, {once:true});
   dialog.append(el('h2',{id:'confirm-title'},title),el('p',{},detail),
-    el('div',{class:'actions'},button('취소', close),button('확인',()=>{close();action();},'primary')));
+    el('div',{class:'actions'},button('취소', close),button('확인',()=>{close();action();},danger?'destructive':'primary')));
   document.body.append(dialog);
   dialog.showModal();
   dialog.querySelector('button')?.focus();
 }
 export const menus = [
-  ['home','업무 홈','▦'],['mail','메일','✉'],['messages','메신저','▤'],['docs','기록보관소','▱'],
+  ['home','업무 홈','▦'],['work','업무 목록','▤'],['mail','메일','✉'],['messages','메신저','▤'],['docs','문서함','▱'],
   ['people','조직도·인사정보','♧'],['approvals','전자결재','✓'],['access','출입기록','▥'],
   ['queue','복구 대기열','≡'],['investigation','사건 분석','⌕'],['trash','휴지통','♲'],
   ['origin','원본 기록','▣'],['notes','개인 업무 노트','▧'],['exit','업무 종료','⇥'],
