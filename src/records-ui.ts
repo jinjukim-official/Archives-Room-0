@@ -39,7 +39,7 @@ export function collection(state:Game,menu:Menu,docs:Document[],selected:Documen
         'aria-current':selected?.id===doc.id?'true':false,click:()=>open(doc.id)},
         menu==='messages'&&el('span',{class:'avatar','aria-hidden':'true'},author.slice(0,1)),
         el('span',{class:'record-summary'},el('strong',{},title),el('small',{},author+' · '+fill(doc.date,state))),
-        unread&&el('span',{class:'unread-dot',title:'미열람','aria-label':'미열람'}),
+        el('span',{class:'unread-dot'+(unread?'':' is-read'),'aria-label':'미열람','aria-hidden':unread?'false':'true'}),
         menu==='mail'&&!!doc.links?.length&&el('span',{class:'mail-clip',title:'관련 자료'},graphic('clip')));
     }));
     if(!filtered.length) list.append(el('p',{class:'record-empty'},term?'일치하는 항목이 없습니다.':'열람할 항목이 생기면 여기에 표시됩니다.'));
@@ -50,7 +50,9 @@ export function collection(state:Game,menu:Menu,docs:Document[],selected:Documen
   });
   renderList();
   const left=el('section',{class:'record-list','aria-label':collectionLabels[menu]??'자료 목록'},
-    el('div',{class:'record-list-head'},el('h2',{},collectionLabels[menu]??'자료 목록'),options.length>0&&chips,input),list);
+    el('div',{class:'record-list-head'},
+      el('header',{class:'panel-heading'},el('h2',{},collectionLabels[menu]??'자료 목록')),
+      el('div',{class:'record-list-controls'},options.length>0&&chips,input)),list);
   const placeholder=menu==='messages'?'대화를 선택하면 여기에 열립니다.':menu==='mail'?'메일을 선택하면 여기에 본문이 열립니다.':'왼쪽에서 자료를 선택하세요.';
   return el('div',{class:'record-workspace '+(selected?'has-selection ':'')+'collection-'+menu},left,
     el('div',{class:'record-detail'},detail??panel('미리보기',el('p',{class:'muted'},placeholder))));

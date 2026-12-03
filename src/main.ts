@@ -739,6 +739,8 @@ function render(followChat=false) {
     return;
   }
   const state=saved.game, nav=menus.find(([key])=>key===state.view.menu);
+  const workspaceTop=app.querySelector<HTMLElement>('#main')?.scrollTop??0;
+  const navigationTop=app.querySelector<HTMLElement>('.rail')?.scrollTop??0;
   const viewKey=JSON.stringify([state.runId,state.view.menu,state.view.task,state.view.document,state.view.query]);
   const sameView=app.getAttribute('data-view-key')===viewKey;
   const previousChatTop=sameView&&!followChat?app.querySelector<HTMLElement>('.chat-log')?.scrollTop:undefined;
@@ -768,7 +770,7 @@ function render(followChat=false) {
     el('div',{class:'header-actions'},el('time',{class:'mono'},virtualTime(state)),alerts,profileButton,headerMenu(state))),
     el('div',{class:'shell'},sidebar(state),
       el('main',{id:'main',class:'workspace'+(state.view.menu==='origin'?' terminal':'')+(messenger?' messenger-view':''),tabindex:-1},
-      el('div',{class:'pagehead'+(state.view.menu==='home'?' home-pagehead':'')},el('p',{class:'muted'},state.view.menu==='home'?virtualTime(state):state.released?'경영지원본부':state.chapter===0?'경영지원본부':chapters[state.chapter]?.title),el('h1',{},title)),
+      el('h1',{class:'sr-only'},title),
       storageError&&el('p',{class:'error',role:'alert',tabindex:-1},storageError),
       message&&el('p',{class:invalid?'error':'notice',role:invalid?'alert':'status',tabindex:-1},fill(message,state)),currentView(state))),
     el('div',{class:'toast',role:'status'},toastMessage),...(supportOpen?[supportOverlay(state)]:[]));
@@ -777,6 +779,10 @@ function render(followChat=false) {
   if(scrollState.length) app.querySelectorAll<HTMLElement>('#main .panel-body, #main .record-items').forEach((node,index)=>{
     node.scrollTop=scrollState[index]??0;
   });
+  const workspace=app.querySelector<HTMLElement>('#main');
+  if(workspace&&sameView) workspace.scrollTop=workspaceTop;
+  const navigation=app.querySelector<HTMLElement>('.rail');
+  if(navigation) navigation.scrollTop=navigationTop;
   const history=app.querySelector<HTMLElement>('.chat-log');
   if(history) history.scrollTop=previousChatTop??history.scrollHeight;
   if(state.view.menu==='profile'&&state.view.query) {

@@ -58,10 +58,10 @@ export function iconButton(name:keyof typeof iconPaths,label:string,action?:()=>
   return control;
 }
 export function panel(title: string|HTMLElement, ...children: Child[]) {
-  return panelContent(el('h2',{},title),children);
+  return panelContent(el('header',{class:'panel-heading'},el('h2',{title:typeof title==='string'?title:title.textContent??''},title)),children);
 }
 export function panelWithTools(title:string,tools:Child[],...children:Child[]) {
-  return panelContent(el('header',{class:'panel-heading'},el('h2',{},title),
+  return panelContent(el('header',{class:'panel-heading'},el('h2',{title},title),
     el('div',{class:'panel-tools'},...tools)),children);
 }
 function panelContent(heading:HTMLElement,children:Child[]) {
